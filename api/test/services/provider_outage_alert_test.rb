@@ -66,6 +66,23 @@ class ProviderOutageAlertTest < ActiveSupport::TestCase
     assert_empty @sent
   end
 
+  test "a mail provider exception still lets reader and guard outages reach Sentry" do
+    Resend::Emails.singleton_class.define_method(:send) { |_params| raise IOError, "test failure" }
+    reports = []
+    original_initialized = Sentry.method(:initialized?)
+    original_capture = Sentry.method(:capture_message)
+    Sentry.define_singleton_method(:initialized?) { true }
+    Sentry.define_singleton_method(:capture_message) { |message, **_options| reports << message }
+
+    ProviderOutageAlert.reader_failure(status: 402, error_class: "ReaderError")
+    ProviderOutageAlert.guard_failure(service: "guard", status: 401, error_class: "GuardError")
+
+    assert_equal [ "Participant message reader unavailable: ReaderError", "Reply review unavailable: GuardError" ], reports
+  ensure
+    Sentry.define_singleton_method(:initialized?, original_initialized) if original_initialized
+    Sentry.define_singleton_method(:capture_message, original_capture) if original_capture
+  end
+
   private
 
   def capture_logs

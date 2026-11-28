@@ -215,7 +215,7 @@ Run the representative workflows below on desktop, a real phone, and the automat
 Record failures with the in-app feedback form using only demo-safe descriptions. A local automated pass is necessary but does not replace real iOS Safari and Android Chrome evidence.
 
 ## AI provider outage alerts
-- OpenRouter account failures (401/402/403) email `admin@shimizu-technology.com` at most hourly when the email provider is configured. Set `OPS_ALERT_EMAILS` on Render to override the default with a comma-separated list or set it to an empty string for logging only.
+- OpenRouter account failures (401/402/403) email `admin@shimizu-technology.com` at most once per hour per status when the email provider is configured. Set `OPS_ALERT_EMAILS` on Render to override the default with a comma-separated list or set it to an empty string for logging only.
 - Production has no `SENTRY_DSN`; setting one also sends these as Sentry errors.
 - Keep OpenRouter auto top-up on. On 2026-10-16 the shared account ran out of credits and production Mia fell back silently.
 

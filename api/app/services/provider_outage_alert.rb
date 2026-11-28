@@ -88,5 +88,8 @@ module ProviderOutageAlert
         "You will get at most one of these per hour while the problem continues."
       ].join("\n\n")
     })
+  rescue StandardError => error
+    # Keep the hourly reservation when the provider cannot confirm delivery.
+    Rails.logger.warn("[ProviderOutageAlert] email alert failed: #{error.class}")
   end
 end
