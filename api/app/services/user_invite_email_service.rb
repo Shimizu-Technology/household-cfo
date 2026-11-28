@@ -32,7 +32,7 @@ class UserInviteEmailService
       WorkosInvitationService.send_invite(user: user, invited_by: invited_by) do |token, recipient|
         link = WorkosInvitationService.acceptance_url(frontend_url, token)
         begin
-          response = Resend::Emails.send({ from: from_email, to: recipient.email, subject: "#{inviter_name} invited you to Household CFO Method",
+          response = Resend::Emails.send({ from: from_email, reply_to: ENV["MAILER_REPLY_TO"].presence || "support@shimizu-technology.com", to: recipient.email, subject: "#{inviter_name} invited you to Household CFO Method",
             html: invite_html(user: recipient, inviter: inviter_name, button_link: link, display_url: link),
             text: invite_text(user: recipient, inviter: inviter_name, button_link: link) })
         rescue StandardError
