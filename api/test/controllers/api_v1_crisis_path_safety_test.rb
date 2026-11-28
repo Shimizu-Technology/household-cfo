@@ -256,12 +256,25 @@ class ApiV1CrisisPathSafetyTest
   end
 
   test "replaying a completed request after expiry preserves the expired safety identity" do
+    travel_to Time.find_zone!("Pacific/Guam").local(2026, 11, 29, 12)
     say(GUN, legacy(care: "crisis"))
-    post "/api/v1/mia/messages", params: { message: "I haven't moved it yet.", request_id: "expiry-replay" }, headers: auth, as: :json
+
+    # The client keeps the budget period in the request when it retries across a month boundary.
+    request = { message: "I haven't moved it yet.", request_id: "expiry-replay", year: 2026, month: 11 }
+    post "/api/v1/mia/messages", params: request, headers: auth, as: :json
     assert_response :created
+    assistant = response.parsed_body.fetch("assistant_message")
+    assert_equal true, assistant.fetch("safety_reply")
+    assert_equal true, assistant.fetch("care_hold")
+
     travel 49.hours do
-      post "/api/v1/mia/messages", params: { message: "I haven't moved it yet.", request_id: "expiry-replay" }, headers: auth, as: :json
+      post "/api/v1/mia/messages", params: request, headers: auth, as: :json
       assert_response :created
+      replayed = response.parsed_body.fetch("assistant_message")
+      assert_equal assistant.fetch("id"), replayed.fetch("id")
+      assert_equal true, replayed.fetch("safety_reply")
+      assert_equal false, replayed.fetch("care_hold")
+
       get "/api/v1/mia/messages", headers: auth
       assert_response :success
       assert_equal false, response.parsed_body["care_hold"]
