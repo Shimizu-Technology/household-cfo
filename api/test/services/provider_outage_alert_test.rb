@@ -51,8 +51,15 @@ class ProviderOutageAlertTest < ActiveSupport::TestCase
     assert_empty @sent
   end
 
-  test "without an ops address it still logs but sends no email" do
+  test "an unset ops address defaults to Shimizu admin" do
     ENV.delete("OPS_ALERT_EMAILS")
+    ProviderOutageAlert.check(Response.new("402", "{}"), service: "mia_chat")
+
+    assert_equal [ "admin@shimizu-technology.com" ], @sent.first[:to]
+  end
+
+  test "with a blank ops address it still logs but sends no email" do
+    ENV["OPS_ALERT_EMAILS"] = ""
     logs = capture_logs { ProviderOutageAlert.check(Response.new("402", "{}"), service: "mia_chat") }
 
     assert_includes logs, "ai_provider_account_failure"

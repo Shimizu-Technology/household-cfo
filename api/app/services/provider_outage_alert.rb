@@ -72,7 +72,7 @@ module ProviderOutageAlert
   end
 
   def email_ops(status, reason, service, detail)
-    recipients = ENV.fetch("OPS_ALERT_EMAILS", "").split(",").map(&:strip).reject(&:blank?)
+    recipients = ENV.fetch("OPS_ALERT_EMAILS", "admin@shimizu-technology.com").split(",").map(&:strip).reject(&:blank?)
     from = ENV["MAILER_FROM_EMAIL"].presence || ENV["RESEND_FROM_EMAIL"].presence
     return if recipients.empty? || from.blank? || ENV["RESEND_API_KEY"].blank?
     return unless Rails.cache.write("ai_provider_account_failure:#{status}", true, unless_exist: true, expires_in: EMAIL_INTERVAL)

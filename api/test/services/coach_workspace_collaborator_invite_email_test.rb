@@ -19,6 +19,7 @@ class CoachWorkspaceCollaboratorInviteEmailTest < ActiveSupport::TestCase
     Resend::Emails.define_singleton_method(:send) { |payload| payloads << payload; { "id" => "provider-accepted" } }
     result = CoachWorkspaces::CollaboratorInviteEmail.send_invite(user: invitee, workspace: workspace, role: "reviewer", invited_by: owner, sign_in_url: "https://island.example.test", requested: true)
     assert_equal "sent", result[:status]
+    assert_equal ENV["MAILER_REPLY_TO"].presence || "support@shimizu-technology.com", payloads.first[:reply_to]
     assert payloads.first[:text].start_with?("Mrs. Mel invited you")
     refute_includes payloads.first[:text], "shimizu+qa"
     assert_includes payloads.first[:text], workspace.name

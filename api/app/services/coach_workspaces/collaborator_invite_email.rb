@@ -19,7 +19,7 @@ module CoachWorkspaces
           link = WorkosInvitationService.acceptance_url(sign_in_url, token)
           text = "#{inviter_name} invited you to collaborate in #{workspace.name} as #{role}. Open #{link} and sign up or sign in using #{recipient.email}. This invitation does not share any participant's financial records."
           begin
-            response = Resend::Emails.send({ from: ENV["RESEND_FROM_EMAIL"].presence || ENV["MAILER_FROM_EMAIL"], to: recipient.email,
+            response = Resend::Emails.send({ from: ENV["RESEND_FROM_EMAIL"].presence || ENV["MAILER_FROM_EMAIL"], reply_to: ENV["MAILER_REPLY_TO"].presence || "support@shimizu-technology.com", to: recipient.email,
               subject: "Your collaborator access to #{workspace.name}", text: text,
               html: "<p>#{CGI.escapeHTML(inviter_name)} invited you to #{CGI.escapeHTML(workspace.name)} as #{CGI.escapeHTML(role)}.</p><p><a href=\"#{CGI.escapeHTML(link)}\">Open your coaching workspace</a></p>" })
           rescue StandardError
@@ -33,7 +33,7 @@ module CoachWorkspaces
       else
         text = "#{inviter_name} invited you to collaborate in #{workspace.name} as #{role}. Open #{sign_in_url} and sign up or sign in using #{user.email}. This invitation does not share any participant's financial records."
         response = Resend::Emails.send({
-          from: ENV["RESEND_FROM_EMAIL"].presence || ENV["MAILER_FROM_EMAIL"], to: user.email,
+          from: ENV["RESEND_FROM_EMAIL"].presence || ENV["MAILER_FROM_EMAIL"], reply_to: ENV["MAILER_REPLY_TO"].presence || "support@shimizu-technology.com", to: user.email,
           subject: "Your collaborator access to #{workspace.name}", text: text,
           html: "<p>#{CGI.escapeHTML(text)}</p><p><a href=\"#{CGI.escapeHTML(sign_in_url)}\">Open your coaching workspace</a></p>"
         })
