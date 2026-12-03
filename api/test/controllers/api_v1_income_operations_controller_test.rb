@@ -1,6 +1,14 @@
 require "test_helper"
 
 class ApiV1IncomeOperationsControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    travel_to Time.zone.local(2026, 11, 15, 12)
+  end
+
+  teardown do
+    travel_back
+  end
+
   test "income source endpoints preserve response contract and idempotency" do
     user = create_user
     headers = auth_headers(user).merge("Idempotency-Key" => "source-create")
