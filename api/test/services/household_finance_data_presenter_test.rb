@@ -6,8 +6,8 @@ class HouseholdFinanceDataPresenterTest < ActiveSupport::TestCase
   include PersonaTestHelper
 
   test "Home uses the same current-month answer as Mia even when a different budget year is selected" do
-    household, user = create_household
     travel_to Date.new(2026, 11, 3) do
+      household, user = create_household
       future_plan = HouseholdFinance::AnnualBudgetManager.new(household, year: 2027).plan_data
       dashboard = HouseholdFinance::DataPresenter.new(household, user: user, annual_plan: future_plan).dashboard
       expected = HouseholdFinance::MiaMonthAnswer.for_question(household, "How am I doing this month?").call

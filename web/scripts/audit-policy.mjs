@@ -4,21 +4,7 @@ export const failingSeverities = new Set(['moderate', 'high', 'critical'])
 // Each exception names one advisory, the only package it may come from, why it
 // is safe to ship around, and the date it stops applying. Remove an entry as
 // soon as a patched release lands in the lockfile.
-export const exceptions = [
-  {
-    advisory: 'https://github.com/advisories/GHSA-fc5q-39xc-vjpf',
-    packageName: 'picomatch',
-    // A change in rating means the advisory needs a fresh look.
-    severity: 'high',
-    // Newest release the advisory covers. Any later release means a fix may exist.
-    vulnerableThrough: '4.0.7',
-    expires: '2027-01-31',
-    reason:
-      'ReDoS from attacker-controlled glob patterns. picomatch is only reached through ' +
-      'dev/build tooling (vite, vitest, tinyglobby, typescript-eslint) matching globs we write; ' +
-      'it is not in the production dependency tree or the built bundle. No patched release exists.',
-  },
-]
+export const exceptions = []
 
 const parts = (version) => {
   const [core, prerelease] = version.split('-', 2)

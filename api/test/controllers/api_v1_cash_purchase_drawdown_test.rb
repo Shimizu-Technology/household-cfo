@@ -5,11 +5,16 @@ require "test_helper"
 # the month the cash was taken out. No counts it as its own purchase. Nothing is linked for her.
 class ApiV1CashPurchaseDrawdownTest < ActionDispatch::IntegrationTest
   setup do
+    travel_to Time.zone.local(2026, 11, 15, 12)
     @user = User.create!(clerk_id: "cash-#{SecureRandom.hex(8)}", email: "cash-#{SecureRandom.hex(8)}@example.com", role: "participant", invitation_status: "accepted")
     @household = HouseholdFinance::WorkspaceResolver.new(@user).household
     @cash = @household.budget_categories.create!(name: "Cash", stack_key: "discretionary", sort_order: 1)
     @dining = @household.budget_categories.create!(name: "Dining", stack_key: "discretionary", sort_order: 2)
     @groceries = @household.budget_categories.create!(name: "Groceries", stack_key: "discretionary", sort_order: 3)
+  end
+
+  teardown do
+    travel_back
   end
 
   test "a $100 withdrawal plus a $40 cash lunch is $100 of spending, with $40 of it named" do

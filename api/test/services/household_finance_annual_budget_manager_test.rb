@@ -26,20 +26,22 @@ class HouseholdFinanceAnnualBudgetManagerTest < ActiveSupport::TestCase
   end
 
   test "annual outlook reconciles editable categories with required debt minimums" do
-    household = create_household
-    household.income_sources.create!(label: "Primary", source_type: "job", amount_cents: 720_000, cadence: "monthly")
-    household.expense_items.create!(label: "Fixed essentials", stack_key: "non_discretionary", amount_cents: 310_000, cadence: "monthly")
-    household.expense_items.create!(label: "Flexible spending", stack_key: "discretionary", amount_cents: 120_000, cadence: "monthly")
-    household.debts.create!(label: "Visa", debt_type: "credit_card", balance_cents: 500_000, minimum_payment_cents: 17_500)
+    travel_to Date.new(2026, 1, 15) do
+      household = create_household
+      household.income_sources.create!(label: "Primary", source_type: "job", amount_cents: 720_000, cadence: "monthly")
+      household.expense_items.create!(label: "Fixed essentials", stack_key: "non_discretionary", amount_cents: 310_000, cadence: "monthly")
+      household.expense_items.create!(label: "Flexible spending", stack_key: "discretionary", amount_cents: 120_000, cadence: "monthly")
+      household.debts.create!(label: "Visa", debt_type: "credit_card", balance_cents: 500_000, minimum_payment_cents: 17_500)
 
-    plan = HouseholdFinance::AnnualBudgetManager.new(household, year: 2026).plan_data
-    january = plan.fetch(:annual_outlook).fetch(:months).first
+      plan = HouseholdFinance::AnnualBudgetManager.new(household, year: 2026).plan_data
+      january = plan.fetch(:annual_outlook).fetch(:months).first
 
-    assert_equal 175, plan.fetch(:monthly_debt_minimums)
-    assert_equal 4_300, january.fetch(:category_plan)
-    assert_equal 175, january.fetch(:debt_minimums)
-    assert_equal 4_475, january.fetch(:planned_outflow)
-    assert_equal 2_725, january.fetch(:baseline_surplus)
+      assert_equal 175, plan.fetch(:monthly_debt_minimums)
+      assert_equal 4_300, january.fetch(:category_plan)
+      assert_equal 175, january.fetch(:debt_minimums)
+      assert_equal 4_475, january.fetch(:planned_outflow)
+      assert_equal 2_725, january.fetch(:baseline_surplus)
+    end
   end
 
   test "setup-sourced allocations stay frozen after their budget month has passed" do
@@ -384,20 +386,22 @@ class HouseholdFinanceAnnualBudgetManagerTest < ActiveSupport::TestCase
   end
 
   test "missing plan preview is read only and explicit initialization is idempotent" do
-    household = create_household
-    household.income_sources.create!(label: "Pay", source_type: "job", amount_cents: 123_456, cadence: "monthly")
-    manager = HouseholdFinance::AnnualBudgetManager.new(household)
-    assert_no_difference([ "BudgetYear.count", "BudgetPeriod.count", "BudgetAllocation.count" ]) do
-      preview = manager.read_only_plan_data
-      assert_equal false, preview[:plan_available]
-      assert_equal 12, preview[:months].length
-      assert_equal [ nil, 1234.56 ], preview[:monthly_income].values.uniq
+    travel_to Date.new(2026, 11, 15) do
+      household = create_household
+      household.income_sources.create!(label: "Pay", source_type: "job", amount_cents: 123_456, cadence: "monthly")
+      manager = HouseholdFinance::AnnualBudgetManager.new(household)
+      assert_no_difference([ "BudgetYear.count", "BudgetPeriod.count", "BudgetAllocation.count" ]) do
+        preview = manager.read_only_plan_data
+        assert_equal false, preview[:plan_available]
+        assert_equal 12, preview[:months].length
+        assert_equal [ nil, 1234.56 ], preview[:monthly_income].values.uniq
+      end
+      first = HouseholdFinance::AnnualBudgetManager.new(household).ensure_plan!
+      assert_no_difference([ "BudgetYear.count", "BudgetPeriod.count", "BudgetAllocation.count" ]) do
+        assert_equal first.id, HouseholdFinance::AnnualBudgetManager.new(household).ensure_plan!.id
+      end
+      assert_equal true, HouseholdFinance::AnnualBudgetManager.new(household).read_only_plan_data[:plan_available]
     end
-    first = HouseholdFinance::AnnualBudgetManager.new(household).ensure_plan!
-    assert_no_difference([ "BudgetYear.count", "BudgetPeriod.count", "BudgetAllocation.count" ]) do
-      assert_equal first.id, HouseholdFinance::AnnualBudgetManager.new(household).ensure_plan!.id
-    end
-    assert_equal true, HouseholdFinance::AnnualBudgetManager.new(household).read_only_plan_data[:plan_available]
   end
 
   test "incomplete read only plan keeps saved actuals manual allocations and pending reviews visible" do
