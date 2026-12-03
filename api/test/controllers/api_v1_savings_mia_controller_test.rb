@@ -8,8 +8,8 @@ class ApiV1SavingsMiaControllerTest < ActionDispatch::IntegrationTest
   include SavingsChallengeTestSupport
   include SavingsDebtTestSupport
   setup do
-    setup_savings_context
     travel_to Time.find_zone!("Pacific/Guam").local(2026, 11, 15, 12)
+    setup_savings_context
     with_savings_runtime { savings_enroll; savings_plan; savings_approve(savings_draft(20_001)) }
     @old_key = ENV["OPENROUTER_API_KEY"]
     ENV["OPENROUTER_API_KEY"] = ""

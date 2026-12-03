@@ -2,6 +2,7 @@ require "test_helper"
 
 class HouseholdFinanceMiaHypotheticalScenarioAnswererTest < ActiveSupport::TestCase
   setup do
+    travel_to Time.zone.local(2026, 11, 15, 12)
     user = User.create!(clerk_id: "clerk_#{SecureRandom.hex(6)}", email: "scenario-#{SecureRandom.hex(6)}@example.com", role: "participant", invitation_status: "accepted")
     @household = Household.create!(created_by_user: user, name: "Scenario household", primary_goal: "Build runway")
     @household.income_sources.create!(label: "Income", source_type: "job", amount_cents: 500_000, cadence: "monthly")
@@ -12,6 +13,10 @@ class HouseholdFinanceMiaHypotheticalScenarioAnswererTest < ActiveSupport::TestC
     @household.update!(confirmed_setup_fields: HouseholdFinance::SetupStatus::REQUIRED_FIELDS.map(&:to_s))
     @manager = HouseholdFinance::AnnualBudgetManager.new(@household)
     @manager.plan_data
+  end
+
+  teardown do
+    travel_back
   end
 
   test "bonus stays one-time and does not change recurring readiness" do

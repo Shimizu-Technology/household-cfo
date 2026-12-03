@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { evaluate, exceptions, isNewer, validReport } from './audit-policy.mjs'
+import { evaluate, isNewer, validReport } from './audit-policy.mjs'
 
 const picomatch = {
   source: 1247710,
@@ -17,7 +17,19 @@ const report = (...advisories) => ({
   },
 })
 const published = ['2.3.1', '3.0.1', '4.0.6', '4.0.7']
-const run = (r, options = {}) => evaluate(r, { today: '2026-11-18', publishedVersions: () => published, ...options })
+const testExceptions = [{
+  advisory: picomatch.url,
+  packageName: picomatch.name,
+  severity: 'high',
+  vulnerableThrough: '4.0.7',
+  expires: '2027-01-31',
+}]
+const run = (r, options = {}) => evaluate(r, {
+  today: '2026-11-18',
+  publishedVersions: () => published,
+  rules: testExceptions,
+  ...options,
+})
 
 assert.ok(validReport({ auditReportVersion: 2, vulnerabilities: {} }))
 assert.ok(!validReport({ auditReportVersion: 2, vulnerabilities: [] }), 'an array is not a report')
@@ -36,7 +48,12 @@ assert.ok(!isNewer('4.0.7-rc.1', '4.0.7'))
 {
   const result = run(report(picomatch))
   assert.deepEqual(result.failures, [])
-  assert.deepEqual(result.allowed, exceptions)
+  assert.deepEqual(result.allowed, testExceptions)
+}
+
+{
+  const result = run(report(picomatch), { rules: undefined })
+  assert.equal(result.failures.length, 1, 'the default policy no longer exempts this advisory')
 }
 
 {
@@ -80,7 +97,7 @@ assert.ok(!isNewer('4.0.7-rc.1', '4.0.7'))
 
 {
   const result = run({ vulnerabilities: {} })
-  assert.deepEqual(result.unused, exceptions, 'an exception nobody needs is reported for removal')
+  assert.deepEqual(result.unused, testExceptions, 'an exception nobody needs is reported for removal')
 }
 
 console.log('audit policy checks passed')

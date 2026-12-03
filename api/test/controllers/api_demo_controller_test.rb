@@ -124,16 +124,18 @@ class ApiDemoControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "cfo filter returns strategic spending recommendations" do
-    get "/api/demo/cfo-filter"
+    travel_to Date.new(2026, 11, 15) do
+      get "/api/demo/cfo-filter"
 
-    assert_response :success
-    body = JSON.parse(response.body)
-    assert_equal "CFO Filter", body.fetch("framework")
-    decisions = body.fetch("decisions").index_by { |decision| decision.fetch("item") }
-    assert_equal({ "amount" => demo_facts.fetch(:safe_to_spend), "recommendation" => "Pause" }, decisions.fetch("Non-essential purchase").slice("amount", "recommendation"))
-    assert_equal({ "amount" => 0, "recommendation" => "Wait" }, decisions.fetch("Extra debt payment").slice("amount", "recommendation"))
-    assert_equal({ "amount" => demo_facts.fetch(:baseline_surplus), "recommendation" => "Approve" }, decisions.fetch("Runway transfer").slice("amount", "recommendation"))
-    assert(decisions.values.none? { |decision| decision["amount_known"] == false })
+      assert_response :success
+      body = JSON.parse(response.body)
+      assert_equal "CFO Filter", body.fetch("framework")
+      decisions = body.fetch("decisions").index_by { |decision| decision.fetch("item") }
+      assert_equal({ "amount" => demo_facts.fetch(:safe_to_spend), "recommendation" => "Pause" }, decisions.fetch("Non-essential purchase").slice("amount", "recommendation"))
+      assert_equal({ "amount" => 0, "recommendation" => "Wait" }, decisions.fetch("Extra debt payment").slice("amount", "recommendation"))
+      assert_equal({ "amount" => demo_facts.fetch(:baseline_surplus), "recommendation" => "Approve" }, decisions.fetch("Runway transfer").slice("amount", "recommendation"))
+      assert(decisions.values.none? { |decision| decision["amount_known"] == false })
+    end
   end
 
   test "mia messages returns demo conversation" do
@@ -246,43 +248,47 @@ class ApiDemoControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "mia shows the exact safe-to-spend formula without treating the guardrail as a purchase" do
-    post "/api/demo/mia/messages",
-         params: {
-           message: "How exactly did you calculate the $262 safe-to-spend amount? Show the formula and do not treat $262 as the purchase amount."
-         },
-         as: :json
+    travel_to Date.new(2026, 11, 15) do
+      post "/api/demo/mia/messages",
+           params: {
+             message: "How exactly did you calculate the $262 safe-to-spend amount? Show the formula and do not treat $262 as the purchase amount."
+           },
+           as: :json
 
-    assert_response :created
-    content = JSON.parse(response.body).fetch("assistant_message").fetch("content")
-    assert_includes content, "$6,925"
-    assert_includes content, "$920"
-    assert_includes content, "$7,845"
-    assert_includes content, "$8,500"
-    assert_includes content, "$655"
-    assert_includes content, "40%"
-    # Green holds only while $610.56 a month goes to the gap, so the guardrail is $655 − $610.56, below 40% ($262).
-    assert_includes content, "$655 − $610.56 = $44.44, less than 40% ($262)"
-    assert_includes content, "not a purchase amount"
+      assert_response :created
+      content = JSON.parse(response.body).fetch("assistant_message").fetch("content")
+      assert_includes content, "$6,925"
+      assert_includes content, "$920"
+      assert_includes content, "$7,845"
+      assert_includes content, "$8,500"
+      assert_includes content, "$655"
+      assert_includes content, "40%"
+      # Green holds only while $610.56 a month goes to the gap, so the guardrail is $655 − $610.56, below 40% ($262).
+      assert_includes content, "$655 − $610.56 = $44.44, less than 40% ($262)"
+      assert_includes content, "not a purchase amount"
+    end
   end
 
   test "mia decomposes a compound trip and extra debt payment against both guardrails" do
-    post "/api/demo/mia/messages",
-         params: {
-           message: "Can I take a $900 trip and make a $750 extra debt payment this month? Show the math against safe-to-spend and baseline surplus."
-         },
-         as: :json
+    travel_to Date.new(2026, 11, 15) do
+      post "/api/demo/mia/messages",
+           params: {
+             message: "Can I take a $900 trip and make a $750 extra debt payment this month? Show the math against safe-to-spend and baseline surplus."
+           },
+           as: :json
 
-    assert_response :created
-    content = JSON.parse(response.body).fetch("assistant_message").fetch("content")
-    assert_includes content, "$900"
-    assert_includes content, "$750"
-    assert_includes content, "$1,650"
-    assert_includes content, "$44.44"
-    assert_includes content, "$855.56"
-    assert_includes content, "$655"
-    assert_includes content, "$995"
-    assert_includes content, "not a second safe-to-spend allowance"
-    assert_includes content, "Nothing is approved"
+      assert_response :created
+      content = JSON.parse(response.body).fetch("assistant_message").fetch("content")
+      assert_includes content, "$900"
+      assert_includes content, "$750"
+      assert_includes content, "$1,650"
+      assert_includes content, "$44.44"
+      assert_includes content, "$855.56"
+      assert_includes content, "$655"
+      assert_includes content, "$995"
+      assert_includes content, "not a second safe-to-spend allowance"
+      assert_includes content, "Nothing is approved"
+    end
   end
 
   test "mia associates compound amounts with their terms even when the prompt repeats safe-to-spend" do
